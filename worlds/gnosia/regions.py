@@ -317,6 +317,7 @@ def connect_all_regions(world: GnosiaWorld) -> None:
             "Loop After - Raqio Note 6 Event", 
             "Setsu's Origins", 
             "Collaboration Hint Setsu Event",
+            "Tears Of SQ",
         ],
         "Raqio Quiz - Guardian Angel": [
             "Raqio Quiz - Note 4",
@@ -326,10 +327,7 @@ def connect_all_regions(world: GnosiaWorld) -> None:
             "Loop After - The Final Problem",
             "After The Final Problem Result Event",
         ],
-        "The Alien Gnos": [
-            "Loop After - The Alien Gnos",
-            "Tears Of SQ",
-        ],
+        "The Alien Gnos": ["Loop After - The Alien Gnos"],
         "Raqio Quiz - Note 4": ["Raqio Quiz - Note 5"],
         "Raqio Quiz - Note 5": ["Raqio Note 6 Event"],
         "Return Of The Saint": ["To The Hangar"],

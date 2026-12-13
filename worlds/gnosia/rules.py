@@ -864,6 +864,14 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
             ),
         "Raqio Note 6 Event to Collaboration Hint Setsu Event":
             HasCharacters("Setsu", "SQ"),
+        "Raqio Note 6 Event to Tears Of SQ":
+            And(
+                HasCharacters("SQ", "Remnan"),
+                CharacterIsRole("Player", "Gnosia"),
+                CharacterIsRole("SQ", *CREW_ALIGNED_ROLES),
+                HasMinCharacters(9),
+                HasAll("SQ Note 1", "SQ Note 2", "SQ Note 3", "SQ Note 4", "Remnan Note 4"),
+            ),
         "Raqio Quiz - Guardian Angel to Raqio Quiz - Note 4":
             And(
                 HasCharacters("Raqio", "SQ"),
@@ -885,14 +893,6 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
             ),
         "The Alien Gnos to Loop After - The Alien Gnos":
             HasCharacters("Setsu"),
-        "The Alien Gnos to Tears Of SQ":
-            And(
-                HasCharacters("SQ", "Remnan"),
-                CharacterIsRole("Player", "Gnosia"),
-                CharacterIsRole("SQ", *CREW_ALIGNED_ROLES),
-                HasMinCharacters(9),
-                HasAll("SQ Note 1", "SQ Note 2", "SQ Note 3", "SQ Note 4", "Remnan Note 4"),
-            ),
         "Raqio Quiz - Note 4 to Raqio Quiz - Note 5":
             And(
                 HasRoles("Doctor"),
