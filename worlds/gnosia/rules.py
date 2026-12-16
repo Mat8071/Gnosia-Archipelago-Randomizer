@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace, fields
 
 from Options import OptionError
 from rule_builder.options import OptionFilter
-from rule_builder.rules import Rule, True_, And, Or, Has, HasAny, HasAll, HasGroupUnique, CanReachLocation
+from rule_builder.rules import Rule, True_, And, Or, AtLeast, Has, HasAny, HasAll, HasGroupUnique, CanReachLocation
 
 from .options import RandomizeCharacterUnlocks, Goal, RandomizeNotes, TutorialHandling
 from .stats_data import CharacterStats, npc_starting_stats, npc_final_stats, skill_stat_requirements
@@ -35,7 +35,10 @@ class HasCharacters(Rule["GnosiaWorld"], game="Gnosia"):
 
     @override
     def _instantiate(self, world: GnosiaWorld) -> Rule.Resolved:
-        return (HasAll(*self.character_names) | OptionFilter(RandomizeCharacterUnlocks, False)).resolve(world)
+        characters = set(self.character_names)
+        if "Player" in characters:
+            characters.remove("Player")
+        return (HasAll(*characters) | OptionFilter(RandomizeCharacterUnlocks, False)).resolve(world)
 
 @dataclass(init=False)
 class HasRoles(Rule["GnosiaWorld"], game="Gnosia"):
@@ -100,6 +103,89 @@ class CharacterIsNotRole(Rule["GnosiaWorld"], game="Gnosia"):
         roles = ALL_ROLES.copy()
         roles.difference_update(self.role_names)
         return CharacterIsRole(self.character_name, *roles).resolve(world)
+
+@dataclass(init=False)
+class RolesInPlay(Rule["GnosiaWorld"], game="Gnosia"):
+
+    role_names: tuple[str, ...]
+    forbidden_assignments: dict[str, tuple[str, ...]] #Character -> Roles...
+
+    def __init__(
+        self,
+        *role_names: str,
+        forbidden_assignments: dict[str, tuple[str, ...]] | None = None,
+        options: Iterable[OptionFilter] = (),
+        filtered_resolution: bool = False,
+    ) -> None:
+        super().__init__(options=options, filtered_resolution=filtered_resolution)
+        self.role_names = tuple(sorted(set(role_names)))
+        if forbidden_assignments is None:
+            forbidden_assignments = {}
+        self.forbidden_assignments = dict(forbidden_assignments)
+
+    @override
+    def _instantiate(self, world: GnosiaWorld) -> Rule.Resolved:
+        characters = items.get_groups()["Characters"]
+        characters.add("Player")
+        roles = list(self.role_names)
+        for role in ["Crew Member", "Gnosia"]:
+            if role in roles:
+                roles.remove(role) #These Roles can always be in play
+        if "Guard Duty" in roles:
+            roles.append("Guard Duty") #Add a second guard duty role
+        conditions: list = [HasMinCharacters(len(roles) + 1)] #There needs to be at least 1 gnosia
+        #Determine method to use (Bipartite Matching works for all of them
+        #but generates very complex explains and is more computationally demanding)
+        role_unlock_method = str("Everyone") #Future setting
+        if role_unlock_method == "Everyone":
+            #Roles unlock for everyone so just check if they're unlocked
+            conditions.append(HasRoles(*roles))
+        elif role_unlock_method == "Split":
+            #The player can get one role, but every other one needs to be assigned to NPCs
+            possibilities = []
+            for role in roles:
+                remaining_roles = [remaining for remaining in roles if remaining != role]
+                possibilities.append(
+                    And(
+                        CharacterIsRole("Player", role),
+                        *(OtherThanCharacterIsRole("Player", other_role) for other_role in remaining_roles)
+                    )
+                )
+            possibilities.append(
+                And(
+                    *(OtherThanCharacterIsRole("Player", role) for role in roles)
+                ),
+            )
+            conditions.append(Or(*possibilities))
+        else:
+            #Role unlocks are individual, which means we have to solve bipartite matching
+            #Implementation based on Hall's Marriage Theorem
+            #Iterating over roles 'cause it's more efficient (only up to 7 roles vs 15 characters)
+            for bitmask in range(1, 2 ** len(roles)):
+                subfamily = [
+                    role for i, role in enumerate(roles) if bitmask & (1 << i)
+                ]
+                is_valid_character: list[Rule] = []
+                for character in characters:
+                    valid_roles = [
+                        role for role in subfamily
+                        if role not in self.forbidden_assignments.get(character, ())
+                    ]
+                    is_valid_character.append(
+                        And(
+                            HasCharacters(character),
+                            CharacterIsRole(character, *valid_roles)
+                        )
+                    )
+                conditions.append(
+                    AtLeast(
+                        len(subfamily),
+                        *is_valid_character
+                    )
+                )
+        return And(
+            *conditions
+        ).resolve(world)
 
 @dataclass()
 class CharacterHasStats(Rule["GnosiaWorld"], game="Gnosia"):
@@ -171,6 +257,8 @@ class HasMinCharacters(Rule["GnosiaWorld"], game="Gnosia"):
     @override
     def _instantiate(self, world: GnosiaWorld) -> Rule.Resolved:
         starting_crew_count = world.options.starting_crew_count
+        if self.minimum <= starting_crew_count:
+            return True_().resolve(world) #To simplify UT explains
         if world.options.randomize_character_unlocks:
             return HasGroupUnique("Characters", self.minimum - 1).resolve(world)
         return Has("Progressive Crew Max", self.minimum - starting_crew_count).resolve(world)
@@ -333,7 +421,7 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
         "Setup to Comet Note 4 Event":
             And(
                 HasCharacters("Comet", "Raqio"),
-                HasRoles("AC Follower"),
+                RolesInPlay("AC Follower"),
                 CharacterIsRole("Comet", *CREW_ALIGNED_ROLES),
             ),
         "Setup to Say You're Human Event":
@@ -400,7 +488,7 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
         "Setup to Raqio Quiz - Definite Human/Enemy":
             And(
                 HasCharacters("Raqio", "Gina"),
-                HasRoles("Engineer"),
+                RolesInPlay("Engineer"),
             ),
         "Setup to Exaggerate Event":
             And(
@@ -475,7 +563,7 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
         "Setup to Tears Go By":
             And(
                 HasCharacters("Stella", "Raqio"),
-                HasRoles("Engineer"),
+                RolesInPlay("Engineer"),
                 CharacterHasSkill("Stella", "Vote"),
             ),
         "Setup to Stella Note 5 Event":
@@ -723,10 +811,13 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
         "Bug Tutorial to Don't Vote Event":
             And(
                 HasCharacters("Otome", "Raqio"),
-                HasRoles("Bug"),
+                RolesInPlay("Bug"),
                 Or(
                     CharacterHasSkill("Otome", "Don't Vote"),
-                    CharacterIsNotRole("Otome", "Bug"),
+                    And(
+                        CharacterIsNotRole("Otome", "Bug"),
+                        OtherThanCharacterIsRole("Otome", "Bug"),
+                    ),
                 ),
             ),
         "Bug Tutorial to Otome's Resolution":
@@ -738,7 +829,7 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
         "Bug Tutorial to Raqio Quiz - Guardian Angel":
             And(
                 HasCharacters("Raqio"),
-                HasRoles("Bug", "Engineer", "Guardian Angel"), #Simplified logic
+                RolesInPlay("Bug", "Engineer", "Guardian Angel"),
             ),
         "Bug Tutorial to Inescapable Past":
             And(
@@ -751,7 +842,7 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
         "Bug Tutorial to Remnan Note 2 Event":
             And(
                 HasCharacters("Remnan", "Stella", "Comet", "Raqio"),
-                HasRoles("Bug"),
+                RolesInPlay("Bug"), #Also needs to not be confirmed eliminated
             ), #Also requires having seen a double elimination or loop 80+
         "Bug Tutorial to Hope For The Future":
             And(
@@ -875,13 +966,45 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
         "Raqio Quiz - Guardian Angel to Raqio Quiz - Note 4":
             And(
                 HasCharacters("Raqio", "SQ"),
-                HasRoles("Bug", "AC Follower"), #Simplified Logic
+                RolesInPlay("Bug", "AC Follower"),
             ),
         "Raqio Quiz - Guardian Angel to Raqio Quiz - Freeze All":
             And(
                 HasCharacters("Raqio"),
-                HasRoles("Bug", "Engineer"),
-                CharacterIsNotRole("Raqio", "Engineer"),
+                RolesInPlay("Bug", "Engineer",
+                    forbidden_assignments={"Raqio": tuple(["Engineer"])}
+                ),
+                Or(
+                    Or(
+                        RolesInPlay("AC Follower", "Bug", "Engineer",
+                            forbidden_assignments={
+                                "Raqio": tuple(["Engineer", "AC Follower", "Bug"]),
+                                "Player": tuple(["Engineer", "AC Follower", "Bug"]),
+                            }
+                        ), #1 AC, 1 Bug & 1 Engineer Claim
+                        RolesInPlay("Bug", "Engineer",
+                            forbidden_assignments={
+                                "Raqio": tuple(["Engineer", "Bug"]),
+                                "Player": tuple(["Engineer", "Bug"]),
+                            }
+                        ) & HasMinGnosia(2), #1 Bug, 1 Gnosia & 1 Engineer Claim
+                        RolesInPlay("Bug", "Engineer",
+                            forbidden_assignments={
+                                "Raqio": tuple(["Engineer"]),
+                                "Player": tuple(["Engineer"]),
+                            }
+                        ) & HasMinGnosia(3), #2 Gnosia & 1 Engineer Claim. If Raqio or Player are bug, they need to not claim
+                    ), #Two Liars and one Engineer (other than Raqio and Player) claimed Engineer
+                    Or(
+                        RolesInPlay("AC Follower", "Bug", "Engineer",
+                            forbidden_assignments={"Raqio": tuple(["Engineer", "Bug", "AC Follower"])}
+                        ) & HasMinGnosia(2), #1 AC, 1 Bug & 1 Gnosia Claim
+                        RolesInPlay("Bug", "Engineer",
+                            forbidden_assignments={"Raqio": tuple(["Bug", "Engineer"])}
+                        ) & HasMinGnosia(3), #1 Bug & 2 Gnosia Claim
+                        HasMinGnosia(4), #3 Gnosia Claim. Raqio can be the bug, but he needs to not claim Engineer
+                    ) & is_glitch_logic, #This might require the player to risk logic errors by not claiming engineer as the real one
+                ), #At least three people claimed engineer other than Raqio and the Player
                 CharacterHasSkill("Raqio", "Freeze All"),
             ),
         "The Final Problem to Loop After - The Final Problem":
@@ -895,7 +1018,7 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
             HasCharacters("Setsu"),
         "Raqio Quiz - Note 4 to Raqio Quiz - Note 5":
             And(
-                HasRoles("Doctor"),
+                RolesInPlay("Doctor"),
                 HasMinCharacters(15),
                 Has("Raqio Note 3"),
             ),
@@ -967,8 +1090,6 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
                     filtered_resolution=True,
                 ), #Otherwise requires loop 40+ (Always true with vanilla note placements)
             ),
-        "Raqio Quiz - Guardian Angel to Raqio Quiz - Freeze All":
-            CharacterIsNotRole("Player", "Engineer"), #You can get this by risking logic errors
     }
     for entrance_name in entrance_to_soft_rule:
         entrance_to_soft_rule[entrance_name] |= is_glitch_logic
@@ -1030,6 +1151,10 @@ def set_all_location_rules(world: GnosiaWorld) -> None:
     location_to_rule = {
         "Unlock Event Search":
             Has("Setsu Note 2"),
+        "Learn About SQ 4":
+            CharacterIsNotRole(
+                "SQ", "Guard Duty", "AC Follower", "Gnosia", "Bug" #Gnosia added to list
+            ),
     }
     location_to_soft_rule = {
         "Learn About Let's Collaborate":
