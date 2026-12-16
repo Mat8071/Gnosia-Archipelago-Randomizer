@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace, fields
 
 from Options import OptionError
 from rule_builder.options import OptionFilter
-from rule_builder.rules import Rule, True_, And, Or, AtLeast, Has, HasAny, HasAll, HasGroupUnique, CanReachLocation
+from rule_builder.rules import Rule, True_, False_, And, Or, AtLeast, Has, HasAny, HasAll, HasGroupUnique, CanReachLocation
 
 from .options import RandomizeCharacterUnlocks, Goal, RandomizeNotes, TutorialHandling
 from .stats_data import CharacterStats, npc_starting_stats, npc_final_stats, skill_stat_requirements
@@ -982,28 +982,34 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
                                 "Player": tuple(["Engineer", "AC Follower", "Bug"]),
                             }
                         ), #1 AC, 1 Bug & 1 Engineer Claim
-                        RolesInPlay("Bug", "Engineer",
+                        (RolesInPlay("Bug", "Engineer",
                             forbidden_assignments={
                                 "Raqio": tuple(["Engineer", "Bug"]),
                                 "Player": tuple(["Engineer", "Bug"]),
                             }
-                        ) & HasMinGnosia(2), #1 Bug, 1 Gnosia & 1 Engineer Claim
+                        ) | True_()) #Replace with {roles unlock for everyone} when more options are implemented
+                        & HasMinGnosia(2), #1 Bug, 1 Gnosia & 1 Engineer Claim
                         RolesInPlay("Bug", "Engineer",
                             forbidden_assignments={
                                 "Raqio": tuple(["Engineer"]),
                                 "Player": tuple(["Engineer"]),
                             }
-                        ) & HasMinGnosia(3), #2 Gnosia & 1 Engineer Claim. If Raqio or Player are bug, they need to not claim
+                        ) & False_() #Replace with {Roles are split or individual} when implemented
+                        & HasMinGnosia(3), #2 Gnosia & 1 Engineer Claim. If Raqio or Player are bug, they need to not claim
                     ), #Two Liars and one Engineer (other than Raqio and Player) claimed Engineer
-                    Or(
-                        RolesInPlay("AC Follower", "Bug", "Engineer",
-                            forbidden_assignments={"Raqio": tuple(["Engineer", "Bug", "AC Follower"])}
-                        ) & HasMinGnosia(2), #1 AC, 1 Bug & 1 Gnosia Claim
-                        RolesInPlay("Bug", "Engineer",
-                            forbidden_assignments={"Raqio": tuple(["Bug", "Engineer"])}
-                        ) & HasMinGnosia(3), #1 Bug & 2 Gnosia Claim
-                        HasMinGnosia(4), #3 Gnosia Claim. Raqio can be the bug, but he needs to not claim Engineer
-                    ) & is_glitch_logic, #This might require the player to risk logic errors by not claiming engineer as the real one
+                    And(
+                        Or(
+                            RolesInPlay("AC Follower", "Bug", "Engineer",
+                                forbidden_assignments={"Raqio": tuple(["Engineer", "Bug", "AC Follower"])}
+                            ) & HasMinGnosia(2), #1 AC, 1 Bug & 1 Gnosia Claim
+                            RolesInPlay("Bug", "Engineer",
+                                forbidden_assignments={"Raqio": tuple(["Bug", "Engineer"])}
+                            ) & HasMinGnosia(3), #1 Bug & 2 Gnosia Claim
+                            HasMinGnosia(4), #3 Gnosia Claim. Raqio can be the bug, but he needs to not claim Engineer
+                        ),
+                        False_(), #Replace with {Roles are split or individual} when implemented
+                        is_glitch_logic, #This might require the player to risk logic errors by not claiming engineer as the real one
+                    ),
                 ), #At least three people claimed engineer other than Raqio and the Player
                 CharacterHasSkill("Raqio", "Freeze All"),
             ),
