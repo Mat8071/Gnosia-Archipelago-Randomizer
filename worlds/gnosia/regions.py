@@ -20,7 +20,7 @@ def create_all_regions(world: GnosiaWorld) -> None:
         "Title Screen",
         "Setup",
         "Setsu Note 4 Region",
-        "SQ Note 2 Region",
+        "SQ 2 & Remnan 3 Region",
         "Chipie Note 2 Region",
         "Jonas Note 2 Region",
         #Tutorial Loops
@@ -111,7 +111,7 @@ def create_all_regions(world: GnosiaWorld) -> None:
         "Fool And Be Fooled",
         "Retaliate Event",
         "Tears Of SQ",
-        "SQ Note 2 - Gnosia Intro Ver.",
+        "SQ 2 & Remnan 3 - Gnosia Intro Ver.",
         #Stella
         "Shigemichi In Love",
         "Flowers",
@@ -158,7 +158,7 @@ def create_all_regions(world: GnosiaWorld) -> None:
         "Shigemichi Gnosia Result Event",
         "Shigemichi Crew Result Event",
         #SQ
-        "SQ Note 2 - Result Event Ver.",
+        "SQ 2 & Remnan 3 - Result Event Ver.",
         "A Prayer To The Stars",
         #Stella
         #None: All stella result events are gender-locked to male main characters
@@ -232,7 +232,7 @@ def connect_all_regions(world: GnosiaWorld) -> None:
         "Shigemichi Note 4 Event",
         "Shigemichi Note 6 Event",
         "Retaliate Event",
-        "SQ Note 2 - Gnosia Intro Ver.",
+        "SQ 2 & Remnan 3 - Gnosia Intro Ver.",
         "Flowers",
         "Tears Go By",
         "Stella Note 5 Event",
@@ -257,7 +257,7 @@ def connect_all_regions(world: GnosiaWorld) -> None:
         "Sha-Ming Gnosia Result Event",
         "Shigemichi Gnosia Result Event",
         "Shigemichi Crew Result Event",
-        "SQ Note 2 - Result Event Ver.",
+        "SQ 2 & Remnan 3 - Result Event Ver.",
         "Yuriko Gnosia Result Event",
         "Yuriko Crew Result Event",
         "Bug Tutorial",
@@ -341,8 +341,8 @@ def connect_all_regions(world: GnosiaWorld) -> None:
     fake_region_dict = {
         "To The Hangar": ["Setsu Note 4 Region"],
         "Setsu's Origins": ["Setsu Note 4 Region"],
-        "SQ Note 2 - Gnosia Intro Ver.": ["SQ Note 2 Region"],
-        "SQ Note 2 - Result Event Ver.": ["SQ Note 2 Region"],
+        "SQ 2 & Remnan 3 - Gnosia Intro Ver.": ["SQ 2 & Remnan 3 Region"],
+        "SQ 2 & Remnan 3 - Result Event Ver.": ["SQ 2 & Remnan 3 Region"],
         "Let's Collaborate Event": ["Chipie Note 2 Region"],
         "Chipie Note 2 - Result Event Ver.": ["Chipie Note 2 Region"],
         "Jonas The Wreck": ["Jonas Note 2 Region"],

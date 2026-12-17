@@ -313,7 +313,7 @@ NON_TUTORIAL_NOTE_LOCATIONS = {
     "Don't Be Fooled Event": {"Learn About Gina 4"},
     "Allacosia": {"Learn About Gina 5"},
     "Gina Note 6 Event": {"Learn About Gina 6"},
-    "SQ Note 2 Region": {"Learn About SQ 2", "Learn About Remnan 3"},
+    "SQ 2 & Remnan 3 Region": {"Learn About SQ 2", "Learn About Remnan 3"},
     "Inescapable Past": {"Learn About SQ 3", "Learn About Remnan 4"},
     "Fool And Be Fooled": {"Learn About SQ 4"},
     "Tears Of SQ": {"Learn About SQ 5"},

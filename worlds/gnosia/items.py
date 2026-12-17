@@ -147,8 +147,8 @@ ITEM_NAME_TO_ID = {
     "Guard Duty Role": 1504,
     "AC Follower Role": 1506,
     "Bug Role": 1508,
-    #Progressive Items
-    "Progressive Crew Max": 10000,
+    #Non-Flag Progression Items (There can be more than one of these in the pool)
+    "Crew Max Increase": 10000,
     #Filler Items
     "End Of Loop Exp Bonus": 11000,
     #Traps
@@ -294,8 +294,8 @@ DEFAULT_ITEM_CLASSIFICATIONS = {
     "Guard Duty Role": ItemClassification.progression | ItemClassification.useful,
     "AC Follower Role": ItemClassification.progression | ItemClassification.useful,
     "Bug Role": ItemClassification.progression | ItemClassification.useful,
-    #Progressive Items
-    "Progressive Crew Max": ItemClassification.progression | ItemClassification.useful,
+    #Non-Flag Progression Items
+    "Crew Max Increase": ItemClassification.progression | ItemClassification.useful,
     #Filler Items
     "End Of Loop Exp Bonus": ItemClassification.filler,
     #Traps
@@ -331,7 +331,7 @@ def get_groups() -> dict[str, set[str]]:
     characters = set(notes.keys())
     roles = set()
     ungrouped = {
-        "Progressive Crew Max",
+        "Crew Max Increase",
         "End Of Loop Exp Bonus",
         GLITCHES_ITEM_NAME,
     }
@@ -420,7 +420,7 @@ def create_all_items(world: GnosiaWorld) -> None:
         itempool += characters
     else:
         for _ in range(15 - needed_characters):
-            itempool.append(world.create_item("Progressive Crew Max"))
+            itempool.append(world.create_item("Crew Max Increase"))
 
     if world.options.randomize_notes:
         itempool.extend(world.create_item(note) for note in groups["All Notes"])

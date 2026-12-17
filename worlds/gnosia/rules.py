@@ -261,7 +261,7 @@ class HasMinCharacters(Rule["GnosiaWorld"], game="Gnosia"):
             return True_().resolve(world) #To simplify UT explains
         if world.options.randomize_character_unlocks:
             return HasGroupUnique("Characters", self.minimum - 1).resolve(world)
-        return Has("Progressive Crew Max", self.minimum - starting_crew_count).resolve(world)
+        return Has("Crew Max Increase", self.minimum - starting_crew_count).resolve(world)
 
 @dataclass()
 class HasMinGnosia(Rule["GnosiaWorld"], game="Gnosia"):
@@ -549,7 +549,7 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
                 CharacterHasSkill("Setsu", "Retaliate"),
                 Has("Exaggerate"),
             ),
-        "Setup to SQ Note 2 - Gnosia Intro Ver.":
+        "Setup to SQ 2 & Remnan 3 - Gnosia Intro Ver.":
             And(
                 HasCharacters("SQ", "Remnan", "Raqio"),
                 CharacterIsRole("Player", "Gnosia"),
@@ -712,7 +712,7 @@ def set_all_entrance_rules(world: GnosiaWorld) -> None:
                 CharacterIsRole("Player", *CREW_ALIGNED_ROLES),
                 CharacterIsRole("Shigemichi", *CREW_ALIGNED_ROLES),
             ),
-        "Setup to SQ Note 2 - Result Event Ver.":
+        "Setup to SQ 2 & Remnan 3 - Result Event Ver.":
             And(
                 HasCharacters("SQ", "Remnan"),
                 CharacterIsRole("Player", *CREW_ALIGNED_ROLES),

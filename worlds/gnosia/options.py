@@ -72,7 +72,7 @@ class RandomizeCharacterUnlocks(DefaultOnToggle):
     """
     Characters will no longer appear outside of tutorial loops unless unlocked.
     You will start with at least 4 random ones.
-    (This option replaces progressive crew max items with specific character unlocks)
+    (This option replaces crew max increase items with specific character unlocks)
     """
 
     display_name = "Randomize Character Unlocks"
