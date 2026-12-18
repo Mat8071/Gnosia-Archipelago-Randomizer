@@ -23,6 +23,7 @@ SLOT_DATA_OPTIONS = {
     "add_win_against_role_locations",
     "tutorial_handling",
     "exp_multiplier",
+    "event_recovery",
     "allow_gender_specific_logic",
 }
 
@@ -211,6 +212,31 @@ class ExpMultiplier(Range):
     range_end = 5
     default = 1
 
+class EventRecovery(Choice):
+    """
+    The game has a mechanic that tries to limit how many events featuring the same character(s)
+    can happen in a short amount of time.
+    This mechanic can make getting events take very long especially if a character is unlocked
+    towards the end of the game.
+
+    ***This option can make characters "recover faster" from being in many events***
+
+    Vanilla: No changes.
+    Experience Bonus: Characters get a recovery bonus based on how much EXP you got in the
+        current loop. This leaves the early game mostly intact while having more of an effect
+        later, when the mechanic starts getting annoying.
+        You can also pair this with a high EXP Multiplier to make it more effective.
+    Always Full: Characters recover fully after each loop.
+    """
+
+    display_name = "Event Recovery"
+
+    option_vanilla = 0
+    option_experience_bonus = 1
+    option_always_full = 2
+
+    default = option_experience_bonus
+
 class AllowGenderSpecificLogic(Toggle):
     """
     By default, logic will assume you could have chosen any of the game's three gender options.
@@ -253,6 +279,7 @@ class GnosiaOptions(PerGameCommonOptions):
     #QOL & Other
     tutorial_handling: TutorialHandling
     exp_multiplier: ExpMultiplier
+    event_recovery: EventRecovery
     allow_gender_specific_logic: AllowGenderSpecificLogic
 
 option_groups = [
@@ -306,6 +333,7 @@ option_groups = [
         [
             TutorialHandling,
             ExpMultiplier,
+            EventRecovery,
             AllowGenderSpecificLogic,
         ],
     )
